@@ -18,8 +18,8 @@ app.get('/usuarios', (req, res) => {
     res.json(usuarios); 
 });
 
-/*
-======= MÉTODO GET CON PARÁMETRO (id) =======
+
+//======= MÉTODO GET CON PARÁMETRO (id) =======
 
 app.get('/usuarios/:id', (req, res) => {
     const { id } = req.params; // Extraemos el ID de la URL [cite: 152]
@@ -30,7 +30,7 @@ app.get('/usuarios/:id', (req, res) => {
     }
     res.json(usuarioEncontrado);
 });
-*/
+
 
 app.post('/usuarios', (req, res) => {
     const { usuario, password, rol } = req.body; // Capturamos los datos enviados [cite: 171]
