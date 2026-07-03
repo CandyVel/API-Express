@@ -14,6 +14,29 @@ dotenv.config();
 const app = express();
 
 app.use(cors());
+
+const listaPermitida = [
+  "http://10.125.124.62:5500" // aquí va la IP/puerto donde corre tu frontend
+];
+
+const corsOptions = {
+  origin: function (origin, callback) {
+    if (!origin) {
+      return callback(null, true); // permite Postman/cURL
+    }
+
+    if (listaPermitida.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Acceso bloqueado por CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+};
+
+app.use(cors(corsOptions));
+
 app.use(express.json());
 
 app.use("/auth", authRoutes);
