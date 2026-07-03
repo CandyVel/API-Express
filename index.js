@@ -33,7 +33,7 @@ const corsOptions = {
     // Si la petición NO proviene de un navegador
     // (por ejemplo Postman), se permite.
     if (!origin) {
-      return callback(null, true);
+      return callback(null, false);
     }
 
     // Si el origen está permitido
