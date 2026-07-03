@@ -20,7 +20,8 @@ const app = express();
 // Orígenes permitidos (Frontend)
 const listaPermitida = [
   "http://10.125.124.62:5500",
-  "http://10.125.124.182:5500"
+  "http://10.125.124.182:5500",
+  "http://10.125.124.214:5500"
 ];
 
 // Configuración de CORS
