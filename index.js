@@ -13,7 +13,7 @@ dotenv.config();
 const app = express();
 
 const listaPermitida = [
-  "http://10.125.124.62:5500"
+  "http://10.125.124.61:5500"
 ];
 
 const corsOptions = {
