@@ -1,3 +1,4 @@
+import verificarAdmin from "../middleware/adminMiddleware.js";
 import express from "express";
 import Usuario from "../models/Usuario.js";
 
@@ -26,7 +27,7 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-router.post("/", async (req, res) => {
+router.post("/", verificarAdmin, async (req, res) => {
   try {
     const { usuario, password, rol } = req.body;
 
@@ -50,7 +51,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", verificarAdmin, async (req, res) => {
   try {
     const { usuario, password, rol } = req.body;
 
@@ -70,7 +71,7 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", verificarAdmin, async (req, res) => {
   try {
     const usuarioEliminado = await Usuario.findByIdAndDelete(req.params.id);
 

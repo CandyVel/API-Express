@@ -1,3 +1,4 @@
+import verificarAdmin from "../middleware/adminMiddleware.js";
 import express from "express";
 import Cliente from "../models/Cliente.js";
 
@@ -14,19 +15,19 @@ router.get("/:id", async (req, res) => {
   res.json(cliente);
 });
 
-router.post("/", async (req, res) => {
+router.post("/", verificarAdmin, async (req, res) => {
   const cliente = new Cliente(req.body);
   await cliente.save();
   res.status(201).json({ mensaje: "Cliente creado", cliente });
 });
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", verificarAdmin, async (req, res) => {
   const cliente = await Cliente.findByIdAndUpdate(req.params.id, req.body, { new: true });
   if (!cliente) return res.status(404).json({ mensaje: "Cliente no encontrado" });
   res.json({ mensaje: "Cliente actualizado", cliente });
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", verificarAdmin, async (req, res) => {
   const cliente = await Cliente.findByIdAndDelete(req.params.id);
   if (!cliente) return res.status(404).json({ mensaje: "Cliente no encontrado" });
   res.json({ mensaje: "Cliente eliminado" });

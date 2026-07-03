@@ -60,7 +60,7 @@ router.post("/login", async (req, res) => {
         rol: usuarioEncontrado.rol
       },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: "5m" }
     );
 
     res.json({
