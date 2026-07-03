@@ -1,4 +1,3 @@
-import verificarAdmin from "./middleware/adminMiddleware.js";
 import verificarToken from "./middleware/authMiddleware.js";
 import authRoutes from "./routes/auth.js";
 import usuariosRoutes from "./routes/usuarios.js";
@@ -13,10 +12,8 @@ dotenv.config();
 
 const app = express();
 
-app.use(cors());
-
 const listaPermitida = [
-  "http://10.125.124.62:5500" // aquí va la IP/puerto donde corre tu frontend
+  "http://10.125.124.62:5500"
 ];
 
 const corsOptions = {
@@ -36,7 +33,6 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-
 app.use(express.json());
 
 app.use("/auth", authRoutes);
@@ -65,7 +61,7 @@ mongoose
   .then(() => {
     console.log("MongoDB conectado correctamente");
 
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`Servidor corriendo en el puerto ${PORT}`);
     });
   })
