@@ -1,13 +1,14 @@
-import verificarToken from "./middleware/authMiddleware.js";
+import express from "express";
+import mongoose from "mongoose";
+import dotenv from "dotenv";
+import cors from "cors";
+
 import authRoutes from "./routes/auth.js";
 import usuariosRoutes from "./routes/usuarios.js";
 import articulosRoutes from "./routes/articulos.js";
 import clientesRoutes from "./routes/clientes.js";
 
-import express from "express";
-import mongoose from "mongoose";
-import dotenv from "dotenv";
-import cors from "cors";
+import verificarToken from "./middleware/authMiddleware.js";
 
 dotenv.config();
 
@@ -17,31 +18,28 @@ const app = express();
    CONFIGURACIÓN DE CORS
    =========================== */
 
-// Orígenes permitidos (Frontend)
 const listaPermitida = [
-  "http://10.125.124.62:5500",
-  "http://10.125.124.182:3000",
-  //"http://10.125.124.214:5500"
+ 
+  "http://10.125.124.182:5500" // Frontend autorizado
 ];
 
-// Configuración de CORS
 const corsOptions = {
   origin: (origin, callback) => {
 
-    console.log("Origen recibido:", origin);
+    console.log("Origin recibido:", origin);
 
-    // Si la petición NO proviene de un navegador
-    // (por ejemplo Postman), se permite.
+    // Permite Postman, HTTPie y cURL
     if (!origin) {
-      return callback(null, false);
+      return callback(null, true);
     }
 
-    // Si el origen está permitido
+    // Permite únicamente los orígenes autorizados
     if (listaPermitida.includes(origin)) {
-      return callback(null, false);
+      return callback(null, true);
     }
 
-    // Si no está permitido
+    console.log("Origen bloqueado:", origin);
+
     return callback(new Error("Acceso bloqueado por CORS"));
   },
 
@@ -55,6 +53,10 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
+/* ===========================
+   MIDDLEWARE
+   =========================== */
+
 app.use(express.json());
 
 /* ===========================
@@ -64,9 +66,7 @@ app.use(express.json());
 app.use("/auth", authRoutes);
 
 app.use("/usuarios", verificarToken, usuariosRoutes);
-
 app.use("/articulos", verificarToken, articulosRoutes);
-
 app.use("/clientes", verificarToken, clientesRoutes);
 
 /* ===========================
@@ -93,15 +93,14 @@ app.get("/test", (req, res) => {
 const PORT = process.env.PORT || 3000;
 const MONGODB_URI = process.env.MONGODB_URI;
 
-mongoose.connect(MONGODB_URI)
+mongoose
+  .connect(MONGODB_URI)
   .then(() => {
-
     console.log("MongoDB conectado correctamente");
 
-    app.listen(PORT, "0.0.0.0", () => {
+    app.listen(PORT, () => {
       console.log(`Servidor corriendo en el puerto ${PORT}`);
     });
-
   })
   .catch((error) => {
     console.error("Error al conectar con MongoDB:", error);
