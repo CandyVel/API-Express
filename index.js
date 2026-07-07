@@ -19,21 +19,22 @@ const app = express();
    =========================== */
 
 const listaPermitida = [
- 
-  "http://10.125.124.182:5500" // Frontend autorizado
+  "http://10.125.124.182:5500" // Frontend del cliente autorizado
 ];
 
 const corsOptions = {
   origin: (origin, callback) => {
 
+    console.log("=================================");
     console.log("Origin recibido:", origin);
+    console.log("=================================");
 
-    // Permite Postman, HTTPie y cURL
+    // Permitir Postman, HTTPie y cURL
     if (!origin) {
       return callback(null, true);
     }
 
-    // Permite únicamente los orígenes autorizados
+    // Permitir únicamente los orígenes autorizados
     if (listaPermitida.includes(origin)) {
       return callback(null, true);
     }
@@ -48,7 +49,9 @@ const corsOptions = {
   allowedHeaders: [
     "Content-Type",
     "Authorization"
-  ]
+  ],
+
+  credentials: true
 };
 
 app.use(cors(corsOptions));
@@ -98,7 +101,7 @@ mongoose
   .then(() => {
     console.log("MongoDB conectado correctamente");
 
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`Servidor corriendo en el puerto ${PORT}`);
     });
   })

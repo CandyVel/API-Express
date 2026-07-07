@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulario React · API Servicios Web</title>
+
+  <!-- React por CDN: no requiere build ni node_modules. -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone permite escribir JSX directamente en el navegador. -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, Segoe UI, Roboto, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+    .app { max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0; }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    label { display: block; font-size: 13px; color: #94a3b8; margin: 8px 0 4px; }
+    input { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; }
+    button { padding: 8px 14px; border-radius: 6px; border: 0; background: #3b82f6; color: white; cursor: pointer; font-size: 14px; }
+    button:hover { background: #2563eb; }
+    button.ghost { background: transparent; border: 1px solid #475569; color: #e2e8f0; }
+    button.ghost:hover { background: #334155; }
+    button.peligro { border-color: #b91c1c; color: #fca5a5; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab { background: #1e293b; border: 1px solid #334155; }
+    .tab.activa { background: #3b82f6; border-color: #3b82f6; }
+    .acciones { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .badge { background: #14532d; color: #86efac; padding: 4px 8px; border-radius: 999px; font-size: 12px; margin-right: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 600; }
+    .vacio { color: #64748b; font-size: 14px; }
+    .msg { padding: 10px 12px; border-radius: 8px; margin-top: 8px; font-size: 14px; }
+    .msg.ok { background: #052e16; color: #86efac; border: 1px solid #166534; }
+    .msg.error { background: #450a0a; color: #fca5a5; border: 1px solid #991b1b; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Definición de cada colección y sus campos (para generar el formulario).
+    const COLECCIONES = {
+      usuarios:  { etiqueta: 'Usuarios',  campos: [
+        { nombre: 'usuario',     tipo: 'text' },
+        { nombre: 'password',    tipo: 'password' },
+        { nombre: 'rol',         tipo: 'text' },
+      ]},
+      articulos: { etiqueta: 'Artículos', campos: [
+        { nombre: 'articulo',    tipo: 'text' },
+        { nombre: 'descripcion', tipo: 'text' },
+        { nombre: 'precio',      tipo: 'number' },
+      ]},
+      clientes:  { etiqueta: 'Clientes',  campos: [
+        { nombre: 'nombre',      tipo: 'text' },
+        { nombre: 'telefono',    tipo: 'text' },
+      ]},
+    };
+
+    function App() {
+      const [baseUrl, setBaseUrl] = useState('http://10.125.124.214:3000');
+      const [token, setToken]     = useState('');
+      const [cred, setCred]       = useState({ usuario: 'admin', password: 'admin123' });
+      const [coleccion, setColeccion] = useState('usuarios');
+      const [items, setItems]     = useState([]);
+      const [form, setForm]       = useState({});
+      const [editId, setEditId]   = useState(null);
+      const [msg, setMsg]         = useState(null); // { tipo: 'ok'|'error', texto }
+
+      const cfg = COLECCIONES[coleccion];
+
+      // Llama a la API incluyendo el token JWT.
+      async function api(metodo, ruta, body) {
+        const headers = {};
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+        if (body)  headers['Content-Type']  = 'application/json';
+        const resp = await fetch(baseUrl + ruta, {
+          method: metodo,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.mensaje || ('Error ' + resp.status));
+        return data;
+      }
+
+      // fetch lanza TypeError ("Failed to fetch") ante errores de red o CORS.
+      function manejarError(err) {
+        if (err instanceof TypeError) {
+          setMsg({ tipo: 'error', texto: 'No se pudo conectar. Posible bloqueo de CORS (¿está activado?) o URL/servidor incorrecto.' });
+        } else {
+          setMsg({ tipo: 'error', texto: err.message });
+        }
+      }
+
+      // Al iniciar sesión o cambiar de colección, recarga la lista.
+      useEffect(() => {
+        if (token) cargar();
+      }, [token, coleccion]);
+
+      async function login(e) {
+        e.preventDefault();
+        setMsg(null);
+        try {
+          const data = await api('POST', '/auth/login', cred);
+          setToken(data.token);
+          setMsg({ tipo: 'ok', texto: 'Sesión iniciada. El token vive ~5 minutos.' });
+        } catch (err) { manejarError(err); }
+      }
+
+      async function cargar() {
+        setMsg(null);
+        try {
+          const data = await api('GET', '/' + coleccion);
+          setItems(Array.isArray(data) ? data : []);
+        } catch (err) { manejarError(err); }
+      }
+
+      async function guardar(e) {
+        e.preventDefault();
+        setMsg(null);
+        try {
+          const payload = { ...form };
+          // Convierte los campos numéricos (p. ej. precio).
+          cfg.campos.forEach(c => {
+            if (c.tipo === 'number' && payload[c.nombre] !== '' && payload[c.nombre] != null) {
+              payload[c.nombre] = Number(payload[c.nombre]);
+            }
+          });
+          // En edición, no enviamos el password si se dejó vacío (para no cambiarlo).
+          if (payload.password === '') delete payload.password;
+
+          if (editId) {
+            await api('PUT', '/' + coleccion + '/' + editId, payload);
+            setMsg({ tipo: 'ok', texto: 'Registro actualizado (PUT).' });
+          } else {
+            await api('POST', '/' + coleccion, payload);
+            setMsg({ tipo: 'ok', texto: 'Registro creado (POST).' });
+          }
+          setForm({}); setEditId(null);
+          cargar();
+        } catch (err) { manejarError(err); }
+      }
+
+      async function eliminar(id) {
+        setMsg(null);
+        try {
+          await api('DELETE', '/' + coleccion + '/' + id);
+          setMsg({ tipo: 'ok', texto: 'Registro eliminado (DELETE).' });
+          cargar();
+        } catch (err) { manejarError(err); }
+      }
+
+      function editar(item) {
+        const nuevo = {};
+        cfg.campos.forEach(c => { nuevo[c.nombre] = item[c.nombre] ?? ''; });
+        if (nuevo.password !== undefined) nuevo.password = ''; // no mostramos el hash
+        setForm(nuevo);
+        setEditId(item._id);
+        setMsg(null);
+      }
+
+      function cambiarColeccion(c) {
+        setColeccion(c); setForm({}); setEditId(null); setItems([]); setMsg(null);
+      }
+
+      // ---- Pantalla de login ----
+      if (!token) {
+        return (
+          <div className="app">
+            <h1>Formulario React · API Servicios Web</h1>
+            <div className="card" style={{ marginTop: 16 }}>
+              <label>URL de la API</label>
+              <input value={baseUrl} onChange={e => setBaseUrl(e.target.value)} />
+            </div>
+            <form className="card" onSubmit={login}>
+              <h2>Iniciar sesión</h2>
+              <label>Usuario</label>
+              <input value={cred.usuario} onChange={e => setCred({ ...cred, usuario: e.target.value })} />
+              <label>Contraseña</label>
+              <input type="password" value={cred.password} onChange={e => setCred({ ...cred, password: e.target.value })} />
+              <div style={{ marginTop: 12 }}><button type="submit">Entrar</button></div>
+            </form>
+            {msg && <div className={'msg ' + msg.tipo}>{msg.texto}</div>}
+          </div>
+        );
+      }
+
+      // ---- Pantalla principal (CRUD) ----
+      return (
+        <div className="app">
+          <div className="topbar">
+            <h1>API Servicios Web</h1>
+            <div>
+              <span className="badge">Sesión activa</span>
+              <button className="ghost" onClick={() => { setToken(''); setItems([]); }}>Salir</button>
+            </div>
+          </div>
+
+          <div className="card">
+            <label>URL de la API</label>
+            <input value={baseUrl} onChange={e => setBaseUrl(e.target.value)} />
+          </div>
+
+          <div className="tabs">
+            {Object.keys(COLECCIONES).map(c => (
+              <button key={c} className={c === coleccion ? 'tab activa' : 'tab'} onClick={() => cambiarColeccion(c)}>
+                {COLECCIONES[c].etiqueta}
+              </button>
+            ))}
+          </div>
+
+          <form className="card" onSubmit={guardar}>
+            <h2>{editId ? 'Editar' : 'Nuevo'} · {cfg.etiqueta}</h2>
+            {cfg.campos.map(campo => (
+              <div key={campo.nombre}>
+                <label>{campo.nombre}{campo.nombre === 'password' && editId ? ' (vacío = no cambiar)' : ''}</label>
+                <input
+                  type={campo.tipo}
+                  value={form[campo.nombre] ?? ''}
+                  onChange={e => setForm({ ...form, [campo.nombre]: e.target.value })}
+                />
+              </div>
+            ))}
+            <div className="acciones" style={{ marginTop: 12, justifyContent: 'flex-start' }}>
+              <button type="submit">{editId ? 'Guardar cambios (PUT)' : 'Crear (POST)'}</button>
+              {editId && <button type="button" className="ghost" onClick={() => { setForm({}); setEditId(null); }}>Cancelar</button>}
+            </div>
+          </form>
+
+          <div className="card">
+            <div className="acciones">
+              <h2 style={{ margin: 0 }}>Registros</h2>
+              <button onClick={cargar}>Consultar (GET)</button>
+            </div>
+            {items.length === 0 ? (
+              <p className="vacio">Sin registros. Pulsa "Consultar (GET)".</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    {cfg.campos.map(c => <th key={c.nombre}>{c.nombre}</th>)}
+                    <th>acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map(item => (
+                    <tr key={item._id}>
+                      {cfg.campos.map(c => (
+                        <td key={c.nombre}>{c.nombre === 'password' ? '••••••' : String(item[c.nombre] ?? '')}</td>
+                      ))}
+                      <td className="acciones" style={{ justifyContent: 'flex-start' }}>
+                        <button className="ghost" onClick={() => editar(item)}>Editar</button>
+                        <button className="ghost peligro" onClick={() => eliminar(item._id)}>Eliminar</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {msg && <div className={'msg ' + msg.tipo}>{msg.texto}</div>}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
