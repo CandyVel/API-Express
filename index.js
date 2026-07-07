@@ -19,7 +19,7 @@ const app = express();
    =========================== */
 
 const listaPermitida = [
-  "http://10.125.124.182:5500" // Frontend del cliente autorizado
+  "http://10.152.18.182:5500" // Frontend del cliente autorizado
 ];
 
 const corsOptions = {
